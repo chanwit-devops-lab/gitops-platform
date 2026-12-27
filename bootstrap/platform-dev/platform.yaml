@@ -1,0 +1,62 @@
+# The Argo CD on platform-dev starts here. One file in clusters/platform-dev/
+# becomes one Application: delete the file and the tool is removed.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Tools run by the platform team
+  sourceRepos: ["*"]
+  destinations:
+    - { name: "*", server: "*", namespace: "*" }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/chanwit-devops-lab/gitops-platform.git
+        revision: main
+        files:
+          - path: clusters/platform-dev/*.yaml
+  template:
+    metadata:
+      name: "{{ .name }}"
+    spec:
+      project: platform
+      destination:
+        name: "{{ .path.basename }}"
+        namespace: "{{ .namespace }}"
+      sources:
+        - repoURL: "{{ .repoURL }}"
+          chart: "{{ .chart }}"
+          targetRevision: "{{ .version }}"
+          helm:
+            releaseName: "{{ .name }}"
+            skipTests: true
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/platform/{{ .name }}/values.yaml
+              - $values/platform/{{ .name }}/values-{{ .path.basename }}.yaml
+        - repoURL: https://github.com/chanwit-devops-lab/gitops-platform.git
+          targetRevision: main
+          ref: values
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 20
+          backoff: { duration: 10s, factor: 2, maxDuration: 3m }
