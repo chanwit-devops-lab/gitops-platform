@@ -1,0 +1,25 @@
+# version is Kibana itself, not the chart. Upgrade Elasticsearch first: Kibana
+# must never be newer than it.
+fullnameOverride: kibana
+version: 9.6.0
+count: 1
+elasticsearchRef: { name: elasticsearch }
+config:
+  server.publicBaseUrl: http://127.0.0.1:7121
+  xpack.alertzero.enabled: false # its indices want a replica, which one node cannot hold
+  telemetry.optIn: false
+  telemetry.allowChangingOptInStatus: false
+http:
+  tls: { selfSignedCertificate: { disabled: true } } # only published on 127.0.0.1
+  service:
+    spec:
+      type: NodePort
+      ports: [{ name: http, port: 5601, targetPort: 5601, nodePort: 30101 }]
+podTemplate:
+  spec:
+    containers:
+      - name: kibana
+        env: [{ name: NODE_OPTIONS, value: --max-old-space-size=768 }]
+        resources:
+          requests: { cpu: 100m, memory: 768Mi }
+          limits: { memory: 1280Mi }
