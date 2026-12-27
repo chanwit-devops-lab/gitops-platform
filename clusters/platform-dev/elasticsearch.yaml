@@ -1,0 +1,5 @@
+name: elasticsearch
+namespace: observability
+repoURL: https://helm.elastic.co
+chart: eck-elasticsearch
+version: 0.21.0
