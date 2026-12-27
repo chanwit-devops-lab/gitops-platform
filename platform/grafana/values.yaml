@@ -1,0 +1,292 @@
+# Keeps nothing: data sources and dashboards come from this file.
+service: { type: NodePort, nodePort: 30102 }
+admin: { existingSecret: grafana-admin } # created in infra-live, local/platform-dev/argocd
+resources:
+  requests: { cpu: 50m, memory: 192Mi }
+  limits: { memory: 512Mi }
+grafana.ini:
+  server: { root_url: http://127.0.0.1:7122 }
+  analytics: { reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false }
+  dashboards: { default_home_dashboard_path: /var/lib/grafana/dashboards/default/platform.json }
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        url: http://prometheus-server
+        isDefault: true
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        type: file
+        disableDeletion: true
+        editable: false
+        options: { path: /var/lib/grafana/dashboards/default }
+dashboards:
+  default:
+    platform:
+      json: |
+        {
+          "uid": "platform",
+          "title": "Platform overview",
+          "timezone": "browser",
+          "schemaVersion": 41,
+          "refresh": "30s",
+          "time": {
+            "from": "now-1h",
+            "to": "now"
+          },
+          "panels": [
+            {
+              "id": 1,
+              "type": "stat",
+              "title": "Running pods",
+              "description": "Pods in phase Running",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 8,
+                "h": 4
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum(kube_pod_status_phase{phase=\"Running\"})",
+                  "legendFormat": "Running pods"
+                }
+              ],
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "min": 0,
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "text"
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "graphMode": "none",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ]
+                }
+              }
+            },
+            {
+              "id": 2,
+              "type": "stat",
+              "title": "Pods with a problem",
+              "description": "Pods in phase Pending, Failed or Unknown",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "gridPos": {
+                "x": 8,
+                "y": 0,
+                "w": 8,
+                "h": 4
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})",
+                  "legendFormat": "Pods with a problem"
+                }
+              ],
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "min": 0,
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "text"
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "graphMode": "none",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ]
+                }
+              }
+            },
+            {
+              "id": 3,
+              "type": "stat",
+              "title": "Container restarts, last hour",
+              "description": "Restarts of all containers",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "gridPos": {
+                "x": 16,
+                "y": 0,
+                "w": 8,
+                "h": 4
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum(increase(kube_pod_container_status_restarts_total[1h]))",
+                  "legendFormat": "Container restarts, last hour"
+                }
+              ],
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "min": 0,
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "text"
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "graphMode": "none",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ]
+                }
+              }
+            },
+            {
+              "id": 4,
+              "type": "timeseries",
+              "title": "CPU by namespace",
+              "description": "CPU cores in use",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "gridPos": {
+                "x": 0,
+                "y": 4,
+                "w": 12,
+                "h": 9
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{container!=\"\"}[5m]))",
+                  "legendFormat": "{{namespace}}"
+                }
+              ],
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "min": 0,
+                  "color": {
+                    "mode": "palette-classic-by-name"
+                  },
+                  "custom": {
+                    "lineWidth": 2,
+                    "fillOpacity": 0,
+                    "showPoints": "never"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "type": "timeseries",
+              "title": "Memory by namespace",
+              "description": "Working set of all containers",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "gridPos": {
+                "x": 12,
+                "y": 4,
+                "w": 12,
+                "h": 9
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum by (namespace) (container_memory_working_set_bytes{container!=\"\"})",
+                  "legendFormat": "{{namespace}}"
+                }
+              ],
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "color": {
+                    "mode": "palette-classic-by-name"
+                  },
+                  "custom": {
+                    "lineWidth": 2,
+                    "fillOpacity": 0,
+                    "showPoints": "never"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          ]
+        }
