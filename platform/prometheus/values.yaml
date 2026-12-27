@@ -1,0 +1,24 @@
+# Collects the metrics of the cluster it runs in: containers from the kubelet,
+# object states from kube-state-metrics, and every pod or service that carries
+# the annotation prometheus.io/scrape: "true".
+server:
+  fullnameOverride: prometheus-server
+  retention: 3d
+  persistentVolume: { size: 5Gi }
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 768Mi }
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+scrapeConfigs:
+  kubernetes-api-servers: { enabled: false } # by far the most series, and nothing here uses them
+  # Nothing in the lab offers these.
+  kubernetes-service-endpoints-slow: { enabled: false }
+  kubernetes-pods-slow: { enabled: false }
+  kubernetes-services: { enabled: false }
+  prometheus-pushgateway: { enabled: false }
+prometheus-node-exporter: { enabled: false } # a kind node would report the whole Docker machine
+prometheus-pushgateway: { enabled: false }
+alertmanager: { enabled: false }
