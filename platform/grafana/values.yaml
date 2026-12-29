@@ -1,6 +1,6 @@
 # Keeps nothing: data sources and dashboards come from this file.
 service: { type: NodePort, nodePort: 30102 }
-admin: { existingSecret: grafana-admin } # created in infra-live, local/platform-dev/argocd
+admin: { existingSecret: grafana-admin } # created in infra-live, local/platform-dev/secrets
 resources:
   requests: { cpu: 50m, memory: 192Mi }
   limits: { memory: 512Mi }
