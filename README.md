@@ -8,9 +8,10 @@ merge to `main` is a deployment.
 | `clusters/<cluster>/<tool>.yaml` | Which tools a cluster runs, and their chart versions |
 | `platform/<tool>/values.yaml` | Settings shared by every cluster |
 | `platform/<tool>/values-<cluster>.yaml` | What differs on one cluster. Optional |
-| `bootstrap/<cluster>/` | Where the Argo CD of that cluster starts |
 
-Clusters are created in `infra-live`. Product applications live in `gitops`.
+Clusters are created in `infra-live`. The `gitops` repo holds the product
+applications, and `bootstrap/gitops-platform.yaml` there tells Argo CD to read
+this repo.
 
 | To | Change |
 |---|---|

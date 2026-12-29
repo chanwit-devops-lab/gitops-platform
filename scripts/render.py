@@ -43,8 +43,6 @@ def main():
         errors = [e for e in pool.map(render, entries) if e]
     if errors:
         sys.exit("\n".join(errors))
-    for f in sorted(ROOT.glob("bootstrap/*/*.yaml")):
-        (OUT / f"bootstrap-{f.parent.name}-{f.name}").write_text(f.read_text())
     print(f"rendered {len(entries)} tools")
 
 
