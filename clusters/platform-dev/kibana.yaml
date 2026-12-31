@@ -1,5 +1,0 @@
-name: kibana
-namespace: observability
-repoURL: https://helm.elastic.co
-chart: eck-kibana
-version: 0.21.0
